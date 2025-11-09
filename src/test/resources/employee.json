@@ -1,0 +1,9 @@
+{
+  "name": "Nikita",
+  "age": 24,
+  "skills": ["Java", "Selenide", "SQL"],
+  "department": {
+    "name": "QA",
+    "floor": 5
+  }
+}
