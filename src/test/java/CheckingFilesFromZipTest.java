@@ -3,6 +3,7 @@ import com.codeborne.xlstest.XLS;
 import com.opencsv.CSVReader;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.List;
@@ -10,8 +11,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import static com.codeborne.pdftest.assertj.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class CheckingFilesFromZipTest {
+
+    private byte[] readEntryBytes(ZipInputStream zis) throws Exception {
+        return zis.readAllBytes();
+    }
 
     @Test
     void readPdfFromZipTest() throws Exception {
@@ -19,14 +25,19 @@ public class CheckingFilesFromZipTest {
              ZipInputStream zis = new ZipInputStream(is)) {
 
             ZipEntry entry;
+
             while ((entry = zis.getNextEntry()) != null) {
                 if (entry.getName().endsWith(".pdf")) {
-                    PDF pdf = new PDF(zis);
+
+                    byte[] bytes = readEntryBytes(zis);
+                    PDF pdf = new PDF(new ByteArrayInputStream(bytes));
+
                     assertThat(pdf.text).contains("Example PDF for Java test");
-                    return; // тест найден – выходим
+                    return;  // файл найден и проверен
                 }
             }
-            throw new AssertionError("PDF file not found in zip");
+
+            fail("PDF file not found in zip");
         }
     }
 
@@ -36,15 +47,20 @@ public class CheckingFilesFromZipTest {
              ZipInputStream zis = new ZipInputStream(is)) {
 
             ZipEntry entry;
+
             while ((entry = zis.getNextEntry()) != null) {
                 if (entry.getName().endsWith(".xlsx")) {
-                    XLS xls = new XLS(zis);
+
+                    byte[] bytes = readEntryBytes(zis);
+                    XLS xls = new XLS(new ByteArrayInputStream(bytes));
+
                     String firstCell = xls.excel.getSheetAt(0).getRow(0).getCell(0).getStringCellValue();
                     assertThat(firstCell).isEqualTo("Name");
                     return;
                 }
             }
-            throw new AssertionError("XLSX file not found in zip");
+
+            fail("XLSX file not found in zip");
         }
     }
 
@@ -54,15 +70,22 @@ public class CheckingFilesFromZipTest {
              ZipInputStream zis = new ZipInputStream(is)) {
 
             ZipEntry entry;
+
             while ((entry = zis.getNextEntry()) != null) {
                 if (entry.getName().endsWith(".csv")) {
-                    CSVReader reader = new CSVReader(new InputStreamReader(zis));
+
+                    byte[] bytes = readEntryBytes(zis);
+
+                    CSVReader reader =
+                            new CSVReader(new InputStreamReader(new ByteArrayInputStream(bytes)));
+
                     List<String[]> data = reader.readAll();
                     assertThat(data.get(0)[0]).isEqualTo("id");
                     return;
                 }
             }
-            throw new AssertionError("CSV file not found in zip");
+
+            fail("CSV file not found in zip");
         }
     }
 }
